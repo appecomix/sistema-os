@@ -628,13 +628,16 @@
 
         const url = `${URL_APPS_SCRIPT}?action=login&filial=${encodeURIComponent(filial)}&usuario=${encodeURIComponent(usuario)}&senha=${encodeURIComponent(senha)}`;
 
-        fetch(url)
-        .then(r => r.json())
+        fetch(url, { method: "GET", cache: "no-store" })
+        .then(r => {
+            if (!r.ok) throw new Error("HTTP " + r.status);
+            return r.json();
+        })
         .then(res => {
             btn.disabled = false;
             btn.innerText = "Entrar";
 
-            if (res.result === "success") {
+            if (res && res.result === "success") {
                 sessao = {
                     usuario: res.user,
                     perfil: res.perfil,
@@ -657,14 +660,14 @@
                 abrirTela("telaMenu");
                 carregarDadosIniciaisDaFilial(sessao.filial);
             } else {
-                msg.innerText = res.error || "Usuário ou senha incorretos.";
+                msg.innerText = (res && res.error) ? res.error : "Usuário ou senha incorretos.";
             }
         })
         .catch(err => {
             btn.disabled = false;
             btn.innerText = "Entrar";
             msg.innerText = "Erro de conexão ao tentar autenticar.";
-            console.error(err);
+            console.error("Erro no login:", err);
         });
     });
 
