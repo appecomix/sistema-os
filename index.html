@@ -2124,4 +2124,114 @@
                 ...estilosTabela
             });
 
-            let finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y
+            let finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y) + 14;
+            if (finalY > 250) {
+                doc.addPage();
+                finalY = 25;
+            }
+
+            doc.setFontSize(9.5);
+            doc.setTextColor(30, 30, 30);
+            doc.setFont("helvetica", "normal");
+            doc.text("Declaramos para os devidos fins que os materiais acima listados foram aplicados nas respectivas Ordens de Serviço.", 14, finalY);
+
+            finalY += 16;
+            doc.setDrawColor(60, 60, 60);
+            doc.line(14, finalY, 92, finalY);
+            doc.line(110, finalY, 196, finalY);
+
+            doc.setFontSize(8.5);
+            doc.setFont("helvetica", "bold");
+            doc.text(`Técnico: ${tecnico || "___________________________"}`, 14, finalY + 5);
+            doc.text(`Supervisor: ${sessao.usuario}`, 110, finalY + 5);
+
+            doc.setFont("helvetica", "normal");
+            doc.text("Data da Assinatura: ____/____/________", 14, finalY + 12);
+            doc.text("Data da Assinatura: ____/____/________", 110, finalY + 12);
+
+            doc.save(`Relatorio_Material_Tecnico_${filial}.pdf`);
+        }
+
+        else if (tipo === "estoque_filial") {
+            const y = desenharCabecalhoPDFEcomix(doc, "RELATÓRIO DE ESTOQUE ATUAL", `Filial: ${filial}`);
+            doc.autoTable({
+                startY: y,
+                head: [["Material", "Últ. Entrada", "Qtd", "Últ. Uso O.S", "Estoque Atual"]],
+                body: (dados || []).map(i => [i.material, formatarDataISOparaBR(i.data_ultima_entrada), i.qtd_ultima_entrada, formatarDataISOparaBR(i.data_ultima_os), i.estoque]),
+                ...estilosTabela
+            });
+            doc.save(`Relatorio_Estoque_${filial}.pdf`);
+        }
+
+        else if (tipo === "atividade_equipe") {
+            const y = desenharCabecalhoPDFEcomix(doc, "RELATÓRIO DE ATIVIDADE POR EQUIPE", `Filial: ${filial}  |  Período: ${dataInicio} a ${dataFim}`);
+            const c = dados.contagemEquipes || { "01": 0, "02": 0, "03": 0, "04": 0 };
+            const total = (c["01"] || 0) + (c["02"] || 0) + (c["03"] || 0) + (c["04"] || 0);
+
+            doc.autoTable({
+                startY: y,
+                head: [["Equipe 01", "Equipe 02", "Equipe 03", "Equipe 04", "Total de O.S."]],
+                body: [[c["01"], c["02"], c["03"], c["04"], total]],
+                ...estilosTabela
+            });
+
+            const afterTableY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y) + 10;
+            const cBarras = document.getElementById("canvasGraficoBarras");
+            const cPizza = document.getElementById("canvasGraficoPizza");
+            if (cBarras) {
+                doc.addImage(cBarras.toDataURL("image/png"), "PNG", 14, afterTableY, 90, 62);
+            }
+            if (cPizza) {
+                doc.addImage(cPizza.toDataURL("image/png"), "PNG", 108, afterTableY, 85, 62);
+            }
+
+            doc.save(`Relatorio_Equipes_${filial}.pdf`);
+        }
+
+        else if (tipo === "notas_entrada") {
+            const y = desenharCabecalhoPDFEcomix(doc, "RELATÓRIO DE NOTAS DE ENTRADA POR PERÍODO", `Filial: ${filial}  |  Período: ${dataInicio} a ${dataFim}`);
+            doc.autoTable({
+                startY: y,
+                head: [["Data Entrada", "Nº Nota Fiscal", "Materiais Lançados"]],
+                body: (dados.notas || []).map(n => [normalizarDataBR(n.data), n.nf, n.resumo_texto]),
+                ...estilosTabela
+            });
+            doc.save(`Relatorio_Notas_Entrada_${filial}.pdf`);
+        }
+
+        else if (tipo === "entrada_materiais") {
+            const sub = `Filial: ${filial}  |  Período: ${dataInicio} a ${dataFim}` + (material ? `  |  Material: ${material}` : "");
+            const y = desenharCabecalhoPDFEcomix(doc, "RELATÓRIO DE ENTRADA DE MATERIAIS POR PERÍODO", sub);
+
+            let startTableY = y;
+            if (material && dados.ultimaEntrada) {
+                doc.setFontSize(9);
+                doc.setTextColor(0, 105, 92);
+                doc.setFont("helvetica", "bold");
+                doc.text(`Última Entrada Registrada: ${normalizarDataBR(dados.ultimaEntrada.data)} — Qtd: ${dados.ultimaEntrada.quantidade} (NF: ${dados.ultimaEntrada.nf})`, 14, y + 2);
+                startTableY = y + 7;
+            }
+
+            doc.autoTable({
+                startY: startTableY,
+                head: [["Data", "Nº NF", "Material", "Quantidade"]],
+                body: (dados.entradasMaterial || []).map(e => [normalizarDataBR(e.data), e.nf, e.material, e.quantidade]),
+                ...estilosTabela
+            });
+            doc.save(`Relatorio_Entrada_Materiais_${filial}.pdf`);
+        }
+
+        else if (tipo === "transferencias_periodo") {
+            const y = desenharCabecalhoPDFEcomix(doc, "RELATÓRIO DE TRANSFERÊNCIAS ENTRE FILIAIS", `Filial: ${filial}  |  Período: ${dataInicio} a ${dataFim}`);
+            doc.autoTable({
+                startY: y,
+                head: [["Data Pedido", "Data Envio", "Origem", "Destino", "Status", "Materiais"]],
+                body: (dados.lista || []).map(t => [normalizarDataBR(t.data_pedido), normalizarDataBR(t.data_envio), t.origem, t.destino, t.status, t.materiais_texto]),
+                ...estilosTabela
+            });
+            doc.save(`Relatorio_Transferencias_${filial}.pdf`);
+        }
+    });
+</script>
+</body>
+</html>
