@@ -553,6 +553,12 @@
         return normalizarDataBR(iso);
     }
 
+    function formatarTecnicoSeguro(tec) {
+        const limpo = String(tec || "").trim();
+        if (!limpo || limpo === "0" || limpo === "-") return "-";
+        return limpo;
+    }
+
     // --- CABEÇALHO E RODAPÉ PADRÃO PDF ECOMIX ---
     function desenharCabecalhoPDFEcomix(doc, tituloRelatorio, subtituloInfo) {
         const imgLogo = document.getElementById("logoPrincipal");
@@ -1160,7 +1166,7 @@
                 <td><b>${os.numero_os}</b></td>
                 <td>${normalizarDataBR(os.data_inicial)}</td>
                 <td>${os.controladora}</td>
-                <td>${os.tecnico}</td>
+                <td>${formatarTecnicoSeguro(os.tecnico)}</td>
                 <td>${os.equipe}</td>
                 <td>${os.status_servico}</td>
                 <td style="display:flex; gap:5px; flex-wrap:wrap;">
@@ -1321,7 +1327,7 @@
             [secTitle("8. IDENTIFICAÇÃO E VISTO")],
             [
                 lblCell("EQUIPE", 2), { content: os.equipe || "", colSpan: 2, styles: { halign: "center", fontStyle: "bold" } },
-                lblCell("TÉCNICO RESPONSÁVEL", 4), { content: os.tecnico || "", colSpan: 4 }
+                lblCell("TÉCNICO RESPONSÁVEL", 4), { content: formatarTecnicoSeguro(os.tecnico), colSpan: 4 }
             ],
             [
                 { content: "Assinatura do Técnico:\n\n_________________________________________", colSpan: 6, styles: { minCellHeight: 14, valign: "bottom" } },
@@ -1850,11 +1856,11 @@
             let rows = lista.map(o => `
                 <tr>
                     <td><b>${o.numero_os}</b></td>
-                    <td>${o.data_inicial}</td>
+                    <td>${normalizarDataBR(o.data_inicial)}</td>
                     <td>${o.controladora}</td>
                     <td>${o.tipo_servico}</td>
                     <td>${o.equipe}</td>
-                    <td>${o.tecnico}</td>
+                    <td>${formatarTecnicoSeguro(o.tecnico)}</td>
                     <td>${o.status_servico}</td>
                 </tr>
             `).join("");
@@ -1876,11 +1882,11 @@
             let rows = registros.map(r => `
                 <tr>
                     <td><b>${r.numero_os}</b></td>
-                    <td>${r.data}</td>
-                    <td>${r.controladora}</td>
+                    <td>${normalizarDataBR(r.data)}</td>
+                    <td>${r.controladora || "-"}</td>
                     <td>${r.material}</td>
                     <td><b>${r.quantidade}</b></td>
-                    <td>${r.tecnico}</td>
+                    <td>${formatarTecnicoSeguro(r.tecnico)}</td>
                 </tr>
             `).join("");
             if (!rows) rows = `<tr><td colspan="6" style="text-align:center;">Nenhum uso de material encontrado no período.</td></tr>`;
@@ -1901,9 +1907,9 @@
             let rows = registros.map(r => `
                 <tr>
                     <td><b>${r.numero_os}</b></td>
-                    <td>${r.data}</td>
-                    <td>${r.tecnico}</td>
-                    <td>${r.controladora}</td>
+                    <td>${normalizarDataBR(r.data)}</td>
+                    <td>${formatarTecnicoSeguro(r.tecnico)}</td>
+                    <td>${r.controladora || "-"}</td>
                     <td>${r.material}</td>
                     <td><b>${r.quantidade}</b></td>
                 </tr>
@@ -1999,7 +2005,7 @@
             const notas = dados.notas || [];
             let rows = notas.map(n => `
                 <tr>
-                    <td>${n.data}</td>
+                    <td>${normalizarDataBR(n.data)}</td>
                     <td><b>${n.nf}</b></td>
                     <td>${n.resumo_texto}</td>
                 </tr>
@@ -2023,13 +2029,13 @@
             let bannerUlt = "";
             if (material) {
                 bannerUlt = ult
-                    ? `<div class="card-destaque"><b>Última Entrada de "${material}" (${filial}):</b> Data: <b>${ult.data}</b> | Quantidade: <b>${ult.quantidade}</b> (NF: ${ult.nf})</div>`
+                    ? `<div class="card-destaque"><b>Última Entrada de "${material}" (${filial}):</b> Data: <b>${normalizarDataBR(ult.data)}</b> | Quantidade: <b>${ult.quantidade}</b> (NF: ${ult.nf})</div>`
                     : `<div class="card-destaque">Nenhuma entrada registrada para <b>${material}</b> na filial ${filial}.</div>`;
             }
 
             let rows = entradas.map(e => `
                 <tr>
-                    <td>${e.data}</td>
+                    <td>${normalizarDataBR(e.data)}</td>
                     <td><b>${e.nf}</b></td>
                     <td>${e.material}</td>
                     <td><b>${e.quantidade}</b></td>
@@ -2052,8 +2058,8 @@
             const lista = dados.lista || [];
             let rows = lista.map(t => `
                 <tr>
-                    <td>${t.data_pedido}</td>
-                    <td>${t.data_envio}</td>
+                    <td>${normalizarDataBR(t.data_pedido)}</td>
+                    <td>${normalizarDataBR(t.data_envio)}</td>
                     <td>${t.origem}</td>
                     <td>${t.destino}</td>
                     <td><b>${t.status}</b></td>
@@ -2092,7 +2098,7 @@
             doc.autoTable({
                 startY: y,
                 head: [["Nº O.S", "Data", "Controladora", "Tipo", "Equipe", "Técnico", "Status"]],
-                body: (dados.lista || []).map(o => [o.numero_os, o.data_inicial, o.controladora, o.tipo_servico, o.equipe, o.tecnico, o.status_servico]),
+                body: (dados.lista || []).map(o => [o.numero_os, normalizarDataBR(o.data_inicial), o.controladora, o.tipo_servico, o.equipe, formatarTecnicoSeguro(o.tecnico), o.status_servico]),
                 ...estilosTabela
             });
             doc.save(`Relatorio_OS_${filial}.pdf`);
@@ -2103,7 +2109,7 @@
             doc.autoTable({
                 startY: y,
                 head: [["Nº O.S", "Data", "Controladora", "Material", "Qtd", "Técnico"]],
-                body: (dados.registros || []).map(r => [r.numero_os, r.data, r.controladora, r.material, r.quantidade, r.tecnico]),
+                body: (dados.registros || []).map(r => [r.numero_os, normalizarDataBR(r.data), r.controladora || "-", r.material, r.quantidade, formatarTecnicoSeguro(r.tecnico)]),
                 ...estilosTabela
             });
             doc.save(`Relatorio_Uso_Materiais_${filial}.pdf`);
@@ -2114,118 +2120,8 @@
             doc.autoTable({
                 startY: y,
                 head: [["Nº O.S", "Data", "Técnico", "Controladora", "Material", "Qtd"]],
-                body: (dados.registros || []).map(r => [r.numero_os, r.data, r.tecnico, r.controladora, r.material, r.quantidade]),
+                body: (dados.registros || []).map(r => [r.numero_os, normalizarDataBR(r.data), formatarTecnicoSeguro(r.tecnico), r.controladora || "-", r.material, r.quantidade]),
                 ...estilosTabela
             });
 
-            let finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y) + 14;
-            if (finalY > 250) {
-                doc.addPage();
-                finalY = 25;
-            }
-
-            doc.setFontSize(9.5);
-            doc.setTextColor(30, 30, 30);
-            doc.setFont("helvetica", "normal");
-            doc.text("Declaramos para os devidos fins que os materiais acima listados foram aplicados nas respectivas Ordens de Serviço.", 14, finalY);
-
-            finalY += 16;
-            doc.setDrawColor(60, 60, 60);
-            doc.line(14, finalY, 92, finalY);
-            doc.line(110, finalY, 196, finalY);
-
-            doc.setFontSize(8.5);
-            doc.setFont("helvetica", "bold");
-            doc.text(`Técnico: ${tecnico || "___________________________"}`, 14, finalY + 5);
-            doc.text(`Supervisor: ${sessao.usuario}`, 110, finalY + 5);
-
-            doc.setFont("helvetica", "normal");
-            doc.text("Data da Assinatura: ____/____/________", 14, finalY + 12);
-            doc.text("Data da Assinatura: ____/____/________", 110, finalY + 12);
-
-            doc.save(`Relatorio_Material_Tecnico_${filial}.pdf`);
-        }
-
-        else if (tipo === "estoque_filial") {
-            const y = desenharCabecalhoPDFEcomix(doc, "RELATÓRIO DE ESTOQUE ATUAL", `Filial: ${filial}`);
-            doc.autoTable({
-                startY: y,
-                head: [["Material", "Últ. Entrada", "Qtd", "Últ. Uso O.S", "Estoque Atual"]],
-                body: (dados || []).map(i => [i.material, formatarDataISOparaBR(i.data_ultima_entrada), i.qtd_ultima_entrada, formatarDataISOparaBR(i.data_ultima_os), i.estoque]),
-                ...estilosTabela
-            });
-            doc.save(`Relatorio_Estoque_${filial}.pdf`);
-        }
-
-        else if (tipo === "atividade_equipe") {
-            const y = desenharCabecalhoPDFEcomix(doc, "RELATÓRIO DE ATIVIDADE POR EQUIPE", `Filial: ${filial}  |  Período: ${dataInicio} a ${dataFim}`);
-            const c = dados.contagemEquipes || { "01": 0, "02": 0, "03": 0, "04": 0 };
-            const total = (c["01"] || 0) + (c["02"] || 0) + (c["03"] || 0) + (c["04"] || 0);
-
-            doc.autoTable({
-                startY: y,
-                head: [["Equipe 01", "Equipe 02", "Equipe 03", "Equipe 04", "Total de O.S."]],
-                body: [[c["01"], c["02"], c["03"], c["04"], total]],
-                ...estilosTabela
-            });
-
-            const afterTableY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y) + 10;
-            const cBarras = document.getElementById("canvasGraficoBarras");
-            const cPizza = document.getElementById("canvasGraficoPizza");
-            if (cBarras) {
-                doc.addImage(cBarras.toDataURL("image/png"), "PNG", 14, afterTableY, 90, 62);
-            }
-            if (cPizza) {
-                doc.addImage(cPizza.toDataURL("image/png"), "PNG", 108, afterTableY, 85, 62);
-            }
-
-            doc.save(`Relatorio_Equipes_${filial}.pdf`);
-        }
-
-        else if (tipo === "notas_entrada") {
-            const y = desenharCabecalhoPDFEcomix(doc, "RELATÓRIO DE NOTAS DE ENTRADA POR PERÍODO", `Filial: ${filial}  |  Período: ${dataInicio} a ${dataFim}`);
-            doc.autoTable({
-                startY: y,
-                head: [["Data Entrada", "Nº Nota Fiscal", "Materiais Lançados"]],
-                body: (dados.notas || []).map(n => [n.data, n.nf, n.resumo_texto]),
-                ...estilosTabela
-            });
-            doc.save(`Relatorio_Notas_Entrada_${filial}.pdf`);
-        }
-
-        else if (tipo === "entrada_materiais") {
-            const sub = `Filial: ${filial}  |  Período: ${dataInicio} a ${dataFim}` + (material ? `  |  Material: ${material}` : "");
-            const y = desenharCabecalhoPDFEcomix(doc, "RELATÓRIO DE ENTRADA DE MATERIAIS POR PERÍODO", sub);
-
-            let startTableY = y;
-            if (material && dados.ultimaEntrada) {
-                doc.setFontSize(9);
-                doc.setTextColor(0, 105, 92);
-                doc.setFont("helvetica", "bold");
-                doc.text(`Última Entrada Registrada: ${dados.ultimaEntrada.data} — Qtd: ${dados.ultimaEntrada.quantidade} (NF: ${dados.ultimaEntrada.nf})`, 14, y + 2);
-                startTableY = y + 7;
-            }
-
-            doc.autoTable({
-                startY: startTableY,
-                head: [["Data", "Nº NF", "Material", "Quantidade"]],
-                body: (dados.entradasMaterial || []).map(e => [e.data, e.nf, e.material, e.quantidade]),
-                ...estilosTabela
-            });
-            doc.save(`Relatorio_Entrada_Materiais_${filial}.pdf`);
-        }
-
-        else if (tipo === "transferencias_periodo") {
-            const y = desenharCabecalhoPDFEcomix(doc, "RELATÓRIO DE TRANSFERÊNCIAS ENTRE FILIAIS", `Filial: ${filial}  |  Período: ${dataInicio} a ${dataFim}`);
-            doc.autoTable({
-                startY: y,
-                head: [["Data Pedido", "Data Envio", "Origem", "Destino", "Status", "Materiais"]],
-                body: (dados.lista || []).map(t => [t.data_pedido, t.data_envio, t.origem, t.destino, t.status, t.materiais_texto]),
-                ...estilosTabela
-            });
-            doc.save(`Relatorio_Transferencias_${filial}.pdf`);
-        }
-    });
-</script>
-</body>
-</html>
+            let finalY = (doc.lastAutoTable ? doc.lastAutoTable.finalY : y
